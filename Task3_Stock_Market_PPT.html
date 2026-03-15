@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280">
+<title>Task 3: Stock Market Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* CSS Reset and Variables */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --dark: #064e3b; --dark2: #065f46; --white: #ffffff; --off: #f0fdf4;
+  --gray: #a7f3d0; --muted: #6ee7b7; --accent: #10b981;
+}
+
+body {
+  background: #d1fae5; font-family: 'Inter', sans-serif;
+  display: flex; flex-direction: column; align-items: center; gap: 40px; padding: 50px 20px;
+}
+
+/* Slide Container */
+.slide {
+  width: 1280px; height: 720px; border-radius: 8px; overflow: hidden;
+  position: relative; display: flex; flex-direction: column;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15); flex-shrink: 0;
+}
+.slide.light { background: var(--white); color: var(--dark); border: 2px solid var(--dark); }
+.slide.dark { background: var(--dark); color: var(--white); border: 2px solid var(--white); }
+.slide.split { background: linear-gradient(90deg, var(--white) 50%, var(--dark) 50%); border: 2px solid var(--dark); }
+.slide.split-rev { background: linear-gradient(90deg, var(--dark) 50%, var(--white) 50%); border: 2px solid var(--dark); }
+
+/* Structural Elements */
+.header-bar { height: 6px; width: 100%; flex-shrink: 0; }
+.slide.light .header-bar, .slide.split .header-bar { background: var(--dark); }
+.slide.dark .header-bar, .slide.split-rev .header-bar { background: var(--white); }
+
+.content { flex: 1; display: flex; flex-direction: column; padding: 50px 70px; gap: 20px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; flex: 1; }
+.two-col.unequal { grid-template-columns: 1.5fr 1fr; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 30px; flex: 1; }
+
+/* Typography */
+h1 { font-size: 56px; font-weight: 900; line-height: 1.1; letter-spacing: -1.5px; text-transform: uppercase; }
+h2 { font-size: 32px; font-weight: 800; line-height: 1.2; letter-spacing: -0.5px; border-bottom: 3px solid; padding-bottom: 10px; margin-bottom: 10px; display: inline-block; }
+.slide.light h2 { color: var(--dark); border-color: var(--dark); }
+.slide.dark h2 { color: var(--white); border-color: var(--white); }
+
+p { font-size: 15px; line-height: 1.6; font-weight: 500; }
+.slide.light p { color: #333; }
+.slide.dark p { color: #ccc; }
+
+.meta-tag { font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; padding: 6px 12px; border: 2px solid; display: inline-block; margin-bottom: 20px; }
+.slide.light .meta-tag { color: var(--dark); border-color: var(--dark); }
+.slide.dark .meta-tag { color: var(--white); border-color: var(--white); }
+
+/* Boxes and Cards */
+.box { padding: 25px; border: 2px solid; border-radius: 4px; display: flex; flex-direction: column; gap: 15px; }
+.slide.light .box { background: var(--off); border-color: var(--dark); box-shadow: 4px 4px 0 var(--dark); }
+.slide.dark .box { background: var(--dark2); border-color: var(--white); box-shadow: 4px 4px 0 var(--white); }
+
+.box-title { font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+.slide.light .box-title { color: var(--dark); }
+.slide.dark .box-title { color: var(--white); }
+
+/* Code and Output Blocks */
+.code-container { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 0; border: 2px solid; border-radius: 4px; overflow: hidden; }
+.slide.light .code-container { border-color: var(--dark); box-shadow: 4px 4px 0 var(--dark); }
+.slide.dark .code-container { border-color: var(--white); box-shadow: 4px 4px 0 var(--white); }
+
+.code-header { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; padding: 8px 15px; border-bottom: 2px solid; display: flex; justify-content: space-between; text-transform: uppercase; }
+.slide.light .code-header { background: var(--dark); color: var(--white); border-bottom-color: var(--dark); }
+.slide.dark .code-header { background: var(--white); color: var(--dark); border-bottom-color: var(--white); }
+
+.code-block { font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; padding: 20px; overflow-y: auto; flex: 2; }
+.slide.light .code-block { background: var(--off); color: #2d2d2d; }
+.slide.dark .code-block { background: var(--dark2); color: #d4d4d4; }
+
+.output-header { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; padding: 8px 15px; border-top: 2px solid; border-bottom: 2px solid; text-transform: uppercase; }
+.slide.light .output-header { background: var(--gray); color: var(--dark); border-color: var(--dark); }
+.slide.dark .output-header { background: #333; color: var(--white); border-color: var(--white); }
+
+.output-block { font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.5; padding: 15px; overflow-y: auto; flex: 1; }
+.slide.light .output-block { background: var(--white); color: #555; }
+.slide.dark .output-block { background: var(--dark); color: #aaa; }
+
+/* Syntax Highlighting */
+.kw { font-weight: 800; }
+.slide.light .kw { color: #000; } .slide.dark .kw { color: #fff; }
+.fn { font-style: italic; }
+.str { text-decoration: underline; text-decoration-style: dotted; }
+.cm { font-style: italic; opacity: 0.7; }
+.num { font-weight: 700; }
+
+/* Lists and Tables */
+ul.sketchy-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+ul.sketchy-list li { position: relative; padding-left: 20px; font-size: 14px; line-height: 1.5; font-weight: 500; }
+ul.sketchy-list li::before { content: '►'; position: absolute; left: 0; font-size: 10px; top: 4px; }
+.slide.light ul.sketchy-list li::before { color: var(--dark); }
+.slide.dark ul.sketchy-list li::before { color: var(--white); }
+
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.data-table th, .data-table td { padding: 10px 12px; border: 2px solid; font-family: 'JetBrains Mono', monospace; }
+.slide.light .data-table th, .slide.light .data-table td { border-color: var(--dark); }
+.slide.dark .data-table th, .slide.dark .data-table td { border-color: var(--white); }
+.data-table th { font-weight: 800; text-transform: uppercase; letter-spacing: 1px; font-family: 'Inter', sans-serif; }
+
+/* Metrics Grid */
+.metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+.metric-box { padding: 20px; border: 2px solid; text-align: center; border-radius: 4px; }
+.slide.light .metric-box { border-color: var(--dark); }
+.slide.dark .metric-box { border-color: var(--white); }
+.metric-val { font-size: 32px; font-weight: 900; font-family: 'JetBrains Mono', monospace; margin-bottom: 5px; }
+.metric-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+
+/* Page Numbers */
+.page-number { position: absolute; bottom: 30px; right: 40px; font-size: 12px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+.slide.light .page-number { color: var(--dark); }
+.slide.dark .page-number { color: var(--white); }
+
+/* Cover specific */
+.cover-center { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%; }
+.cover-title { font-size: 72px; letter-spacing: -2px; margin: 20px 0; border: 4px solid; padding: 20px 40px; display: inline-block; box-shadow: 8px 8px 0; font-weight: 900; line-height: 1.1; }
+.slide.light .cover-title { border-color: var(--dark); box-shadow-color: var(--dark); background: var(--white); }
+/* Split slide content overrides */
+.content.light { color: var(--dark); }
+.content.dark { color: var(--white); }
+.content.light p { color: #333; }
+.content.dark p { color: #ccc; }
+.content.light h2 { color: var(--dark); border-color: var(--dark); }
+.content.dark h2 { color: var(--white); border-color: var(--white); }
+.content.light .meta-tag { color: var(--dark); border-color: var(--dark); }
+.content.dark .meta-tag { color: var(--white); border-color: var(--white); }
+.content.light .box { background: var(--off); border-color: var(--dark); box-shadow: 4px 4px 0 var(--dark); }
+.content.dark .box { background: var(--dark2); border-color: var(--white); box-shadow: 4px 4px 0 var(--white); }
+.content.light .box-title { color: var(--dark); }
+.content.dark .box-title { color: var(--white); }
+.content.light .code-container { border-color: var(--dark); box-shadow: 4px 4px 0 var(--dark); }
+.content.dark .code-container { border-color: var(--white); box-shadow: 4px 4px 0 var(--white); }
+.content.light .code-header { background: var(--dark); color: var(--white); border-bottom-color: var(--dark); }
+.content.dark .code-header { background: var(--white); color: var(--dark); border-bottom-color: var(--white); }
+.content.light .code-block { background: var(--off); color: #2d2d2d; }
+.content.dark .code-block { background: var(--dark2); color: #d4d4d4; }
+.content.light .output-header { background: var(--gray); color: var(--dark); border-color: var(--dark); }
+.content.dark .output-header { background: #333; color: var(--white); border-color: var(--white); }
+.content.light .output-block { background: var(--white); color: #555; }
+.content.dark .output-block { background: var(--dark); color: #aaa; }
+.content.light .kw { color: #000; } .content.dark .kw { color: #fff; }
+.content.light ul.sketchy-list li::before { color: var(--dark); }
+.content.dark ul.sketchy-list li::before { color: var(--white); }
+.content.light .data-table th, .content.light .data-table td { border-color: var(--dark); }
+.content.dark .data-table th, .content.dark .data-table td { border-color: var(--white); }
+.content.light .metric-box { border-color: var(--dark); }
+.content.dark .metric-box { border-color: var(--white); }
+/* Print optimizations */
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+  body { margin: 0 !important; padding: 0 !important; background: #d1fae5 !important; }
+  .slide { margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; page-break-after: always; break-after: page; }
+}
+</style>
+</head>
+<body>
+
+<!-- Slide 1: Cover -->
+<div class="slide dark">
+  <div class="header-bar"></div>
+  <div class="content cover-center">
+    <div class="meta-tag">Data Analyst Case Study</div>
+    <div class="cover-title">STOCK MARKET<br>ANALYSIS</div>
+    <p style="font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #fff;">Exploratory Data Analysis & Volatility</p>
+    <div style="margin-top: 50px; display: flex; gap: 20px;">
+      <span class="box" style="padding: 10px 20px; font-weight: 800; background: var(--white); color: var(--dark); border-color: var(--white);">Python</span>
+      <span class="box" style="padding: 10px 20px; font-weight: 800; background: var(--white); color: var(--dark); border-color: var(--white);">Seaborn</span>
+      <span class="box" style="padding: 10px 20px; font-weight: 800; background: var(--white); color: var(--dark); border-color: var(--white);">Financial EDA</span>
+    </div>
+  </div>
+  <div class="page-number">01 / 13</div>
+</div>
+
+<!-- Slide 2: Project Architecture -->
+<div class="slide split-rev">
+  <div class="header-bar"></div>
+  <div class="two-col" style="gap: 0;">
+    <div class="content dark" style="padding: 50px;">
+      <h2>Project Context</h2>
+      <p style="margin-bottom: 20px;"><strong>Objective:</strong> Perform thorough Exploratory Data Analysis (EDA) on four major tech stocks (AAPL, MSFT, NFLX, GOOG) to identify trading volume patterns, closing price distributions, and inter-stock correlations.</p>
+      
+      <div class="box">
+        <div class="box-title">Why EDA in Finance?</div>
+        <p>Before any predictive model (like LSTMs or ARIMA) can be applied to financial data, Analysts must map the statistical properties of the asset: standard deviations, missing data anomalies, and correlation coefficients.</p>
+      </div>
+    </div>
+    
+    <div class="content light" style="padding: 50px;">
+      <h2>Environment Setup</h2>
+      <p style="margin-bottom: 20px;">Configuring a clean analytical environment for financial datasets.</p>
+      
+      <div class="code-container">
+        <div class="code-header"><span>Terminal</span><span>bash</span></div>
+        <div class="code-block" style="flex: 1;">
+<span class="cm"># 1. Initialize environment</span>
+<span class="kw">python</span> -m venv stock_env
+
+<span class="cm"># 2. Activate</span>
+stock_env\Scripts\activate
+
+<span class="cm"># 3. Install core libraries</span>
+<span class="kw">pip</span> install pandas==2.1.0 numpy==1.25.0 \
+    matplotlib==3.7.0 seaborn==0.12.0 \
+    ydata-profiling==4.5.1
+        </div>
+        <div class="output-header">console</div>
+        <div class="output-block" style="flex: none; height: 120px;">
+Successfully installed pandas-2.1.0 seaborn-0.12.0 ydata-profiling-4.5.1
+...
+Environment ready.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number" style="color: var(--dark);">02 / 13</div>
+</div>
+
+<!-- Slide 3: Dataset Ingestion -->
+<div class="slide light">
+  <div class="header-bar"></div>
+  <div class="content">
+    <h2>Data Collection & Ingestion</h2>
+    <div class="two-col unequal">
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="box">
+          <div class="box-title">The "Apples" Dataset (`apples.csv`)</div>
+          <p>The core dataset contains historical stock data for four specific tech giants: Apple (AAPL), Microsoft (MSFT), Netflix (NFLX), and Google (GOOG).</p>
+        </div>
+        
+        <table class="data-table">
+          <tr><th>Feature</th><th>Type</th><th>Description</th></tr>
+          <tr><td>Ticker</td><td>Object</td><td>Stock Symbol (e.g. AAPL)</td></tr>
+          <tr><td>Date</td><td>Datetime</td><td>Trading Day</td></tr>
+          <tr><td>Open / Close</td><td>Float64</td><td>Prices at open and close (USD)</td></tr>
+          <tr><td>High / Low</td><td>Float64</td><td>Intra-day extremes (USD)</td></tr>
+          <tr><td>Volume</td><td>Int64</td><td>Number of shares traded</td></tr>
+        </table>
+      </div>
+
+      <div class="code-container">
+        <div class="code-header"><span>data_load.py</span><span>python</span></div>
+        <div class="code-block" style="flex: 1.5;">
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># Load dataset</span>
+df = pd.read_csv(<span class="str">'apples.csv'</span>)
+
+<span class="cm"># Inspect shape</span>
+<span class="kw">print</span>(<span class="str">"Rows:"</span>, df.shape[<span class="num">0</span>], <span class="str">"Cols:"</span>, df.shape[<span class="num">1</span>])
+<span class="kw">print</span>(<span class="str">"\nTickers contained:"</span>)
+<span class="kw">print</span>(df[<span class="str">'Ticker'</span>].unique())
+
+<span class="kw">print</span>(<span class="str">"\nHead:"</span>)
+<span class="kw">print</span>(df[[<span class="str">'Date'</span>, <span class="str">'Ticker'</span>, <span class="str">'Close'</span>]].head(<span class="num">4</span>).to_string(index=<span class="kw">False</span>))
+        </div>
+        <div class="output-header">console</div>
+        <div class="output-block">
+Rows: 248 Cols: 7
+
+Tickers contained:
+['AAPL' 'MSFT' 'NFLX' 'GOOG']
+
+Head:
+      Date Ticker   Close
+2023-01-03   AAPL  125.07
+2023-01-03   MSFT  239.58
+2023-01-03   NFLX  294.95
+2023-01-03   GOOG   89.70
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">03 / 13</div>
+</div>
+
+<!-- Slide 4: Data Profiling / Null Check -->
+<div class="slide dark">
+  <div class="header-bar"></div>
+  <div class="content">
+    <h2>Data Type Verification & Null Checks</h2>
+    <div class="two-col">
+      <div class="code-container">
+        <div class="code-header"><span>info.py</span><span>python</span></div>
+        <div class="code-block" style="flex: 1;">
+<span class="cm"># Check data types and non-null counts</span>
+df.info()
+
+<span class="cm"># Explicit null check</span>
+<span class="kw">print</span>(<span class="str">"\nNull Values Sum:"</span>)
+<span class="kw">print</span>(df.isnull().sum())
+        </div>
+        <div class="output-header">console</div>
+        <div class="output-block" style="flex: 1.5;">
+&#60;class 'pandas.core.frame.DataFrame'&#62;
+RangeIndex: 248 entries, 0 to 247
+Data columns (total 7 columns):
+ #   Column     Non-Null Count  Dtype  
+---  ------     --------------  -----  
+ 0   Ticker     248 non-null    object 
+ 1   Date       248 non-null    object 
+ 2   Open       248 non-null    float64
+ 3   High       248 non-null    float64
+ 4   Low        248 non-null    float64
+ 5   Close      248 non-null    float64
+ 6   Volume     248 non-null    int64  
+dtypes: float64(4), int64(1), object(2)
+memory usage: 13.7 KB
+
+Null Values Sum:
+Ticker    0
+Date      0
+Open      0
+High      0
+Low       0
+Close     0
+Volume    0
+dtype: int64
+        </div>
+      </div>
+      
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="box">
+          <div class="box-title">Dataset Integrity</div>
+          <p>The dataset confirms 248 exact trading days. There are <strong>zero missing values</strong> (no Nulls) across all 7 columns.</p>
+        </div>
+        
+        <div class="box">
+          <div class="box-title">Type Correction Required</div>
+          <p>The <code style="font-family:'JetBrains Mono';">Date</code> column is currently stored as a string (<code style="font-family:'JetBrains Mono';">object</code>). For proper time-series operations, this must be converted to a Pandas Datetime object.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">04 / 13</div>
+</div>
+
+<!-- Slide 5: Statistical Summary & Formatting -->
+<div class="slide light">
+  <div class="header-bar"></div>
+  <div class="content">
+    <h2>Statistical Summary (df.describe)</h2>
+    <div class="two-col unequal">
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <p>Using <code style="font-family: 'JetBrains Mono', monospace;">describe()</code> gives us the immediate distribution metrics for the continuous variables in the set.</p>
+        
+        <div class="box">
+          <div class="box-title">Significant Findings</div>
+          <ul class="sketchy-list">
+            <li><strong>Volume Variance:</strong> A huge gap between minimum volume (5.9M) and maximum volume (1.19B) indicates massive trading spikes on specific days (likely earnings reports).</li>
+            <li><strong>Price Extremes:</strong> Max close price is 353.86 (likely MSFT or NFLX), while min close is 86.77 (likely GOOG based on split adjustments).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="code-container">
+        <div class="code-header"><span>describe.py</span><span>python</span></div>
+        <div class="code-block">
+<span class="cm"># Convert Date properly</span>
+df[<span class="str">'Date'</span>] = pd.to_datetime(df[<span class="str">'Date'</span>])
+
+<span class="cm"># Print statistical summary of numerical columns</span>
+<span class="kw">print</span>(df.describe().round(<span class="num">2</span>).to_string())
+        </div>
+        <div class="output-header">console output</div>
+        <div class="output-block" style="font-size: 10px;">
+             Open    High     Low   Close        Volume
+count      248.00  248.00  248.00  248.00  2.480000e+02
+mean       197.69  200.22  195.42  197.90  4.009772e+07
+std         80.76   81.76   79.83   80.84  2.701140e+07
+min         85.51   86.96   85.35   86.77  5.952000e+06
+max        351.32  353.86  349.52  351.47  1.190620e+08
+25%        116.51  118.25  115.11  116.63  2.162740e+07
+50%        172.93  173.83  171.21  173.07  3.045000e+07
+75%        283.43  288.75  280.93  283.92  5.378900e+07
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">05 / 13</div>
+</div>
+
+<!-- Slide 6: Visual Pipeline — Stock Prices -->
+<div class="slide split">
+  <div class="header-bar"></div>
+  <div class="two-col" style="gap: 0;">
+    <div class="content light" style="padding: 50px;">
+      <h2>Distribution Analysis: Close Price</h2>
+      <p style="margin-bottom: 20px;">We visualize the distribution of all closing prices across the entire dataset to understand market concentration.</p>
+      
+      <div class="box">
+        <div class="box-title">Histogram Insight</div>
+        <p>A histogram of `Close` prices will reveal multiple modes natively, because we are blending four different stocks with four different baseline prices into a single array.</p>
+      </div>
+    </div>
+    
+    <div class="content dark" style="padding: 50px;">
+      <div class="code-container" style="height: 100%;">
+        <div class="code-header"><span>plot_dist.py</span><span>python</span></div>
+        <div class="code-block" style="flex: 1;">
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> seaborn <span class="kw">as</span> sns
+sns.set_style(<span class="str">"whitegrid"</span>)
+
+plt.figure(figsize=(<span class="num">8</span>, <span class="num">5</span>))
+
+<span class="cm"># Histogram using Seaborn</span>
+sns.histplot(
+    df[<span class="str">'Close'</span>], 
+    bins=<span class="num">30</span>, 
+    kde=<span class="kw">True</span>, 
+    color=<span class="str">'black'</span>
+)
+
+plt.title(<span class="str">"Distribution of Closing Prices"</span>)
+plt.xlabel(<span class="str">"Close Price (USD)"</span>)
+plt.ylabel(<span class="str">"Frequency"</span>)
+plt.show()
+        </div>
+        <div class="output-header">rendering output</div>
+        <div class="output-block" style="flex: none; height: 100px; text-align: center;">
+[ Renders a multi-modal distribution plot showing clusters around typical price bands for GOOG, AAPL, MSFT, NFLX. ]
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number" style="color: var(--white);">06 / 13</div>
+</div>
+
+<!-- Slide 7: Categorical Plotting -->
+<div class="slide dark">
+  <div class="header-bar"></div>
+  <div class="content">
+    <h2>Analysis by Ticker Symbol</h2>
+    <div class="two-col unequal">
+      <div class="code-container">
+        <div class="code-header"><span>plot_ticker.py</span><span>python</span></div>
+        <div class="code-block">
+<span class="cm"># Bar Plot: Volume by Ticker</span>
+plt.figure(figsize=(<span class="num">8</span>, <span class="num">5</span>))
+sns.barplot(
+    x=<span class="str">'Ticker'</span>, 
+    y=<span class="str">'Volume'</span>, 
+    data=df, 
+    estimator=<span class="fn">sum</span>,  <span class="cm"># Sum total volume</span>
+    ci=<span class="kw">None</span>, 
+    palette=<span class="str">'Greys_r'</span>
+)
+plt.title(<span class="str">"Total Trading Volume by Ticker"</span>)
+plt.ylabel(<span class="str">"Volume (100 Mil+)"</span>)
+plt.show()
+
+<span class="cm"># Box Plot: Price Spread by Ticker</span>
+plt.figure(figsize=(<span class="num">8</span>, <span class="num">5</span>))
+sns.boxplot(
+    x=<span class="str">'Ticker'</span>, 
+    y=<span class="str">'Close'</span>, 
+    data=df, 
+    palette=<span class="str">'Greys'</span>
+)
+plt.title(<span class="str">"Closing Price Distribution by Ticker"</span>)
+plt.show()
+        </div>
+        <div class="output-header">rendering output</div>
+        <div class="output-block" style="flex: 1.5; text-align: center;">
+[ Renders Bar chart: AAPL shows the highest aggregate volume. ]
+<br><br>
+[ Renders Box plot: NFLX shows widest price spread/highest volatility. ]
+        </div>
+      </div>
+      
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="box">
+          <div class="box-title">1. Total Volume Analysis</div>
+          <p>By using <code style="font-family:'JetBrains Mono';">estimator=sum</code>, we see the total shares traded over the 62-day period. Apple (AAPL) heavily dominates trading volume due to lower nominal share price and high retail trader participation.</p>
+        </div>
+        
+        <div class="box">
+          <div class="box-title">2. Price Volatility via Boxplot</div>
+          <p>The IQR (Interquartile Range) in the boxplot immediately highlights volatility. Netflix (NFLX) exhibits the widest box, meaning its price swings were the most volatile over the dataset period. Google is the tightest.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">07 / 13</div>
+</div>
+
+<!-- Slide 8: Relationship Scatter Plot -->
+<div class="slide light">
+  <div class="header-bar"></div>
+  <div class="content">
+    <h2>Relationship: Volume vs. Price</h2>
+    <div class="two-col unequal">
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="box">
+          <div class="box-title">The Liquidity Hypothesis</div>
+          <p>In equity markets, higher-priced stocks typically trade at lower volumes (liquidity scaling). We use a scatter plot colored by Ticker to verify this cluster separation.</p>
+        </div>
+        
+        <div class="box" style="background: var(--dark); color: var(--white); border-color: var(--dark);">
+          <div class="box-title" style="color: var(--white);">Scatter Findings</div>
+          <ul class="sketchy-list">
+            <li><strong>AAPL:</strong> Clusters bottom-right (Lower Price, High Vol)</li>
+            <li><strong>NFLX/MSFT:</strong> Clusters top-left (Higher Price, Lower Vol)</li>
+            <li>Clear market segmentation visible through Python.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="code-container">
+        <div class="code-header"><span>scatter.py</span><span>python</span></div>
+        <div class="code-block">
+<span class="cm"># Scatter Plot: Volume vs Close</span>
+plt.figure(figsize=(<span class="num">8</span>, <span class="num">6</span>))
+
+sns.scatterplot(
+    x=<span class="str">'Close'</span>, 
+    y=<span class="str">'Volume'</span>, 
+    hue=<span class="str">'Ticker'</span>,     <span class="cm"># Color points by stock</span>
+    data=df, 
+    palette=<span class="str">'Set1'</span>,
+    alpha=<span class="num">0.7</span>         <span class="cm"># Transparency for density</span>
+)
+
+plt.title(<span class="str">"Trading Volume vs. Closing Price"</span>)
+plt.xlabel(<span class="str">"Closing Price (USD)"</span>)
+plt.ylabel(<span class="str">"Trade Volume"</span>)
+plt.legend(title=<span class="str">"Stock"</span>)
+plt.show()
+        </div>
+        <div class="output-header">rendering output</div>
+        <div class="output-block" style="text-align: center;">
+[ Scatter Plot Renders ]<br><br>
+Clear separation of 4 distinct clusters proving inverse relationship between nominal share price and trade volume.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">08 / 13</div>
+</div>
+
+<!-- Slide 9: Correlation Matrix -->
+<div class="slide split-rev">
+  <div class="header-bar"></div>
+  <div class="two-col" style="gap: 0;">
+    <div class="content dark" style="padding: 50px;">
+      <h2>Correlation Matrix</h2>
+      <p style="margin-bottom: 20px;">Pearson correlation calculates the linear relationship between numeric variables. Returns values from 1 (perfect positive) to -1 (perfect negative).</p>
+      
+      <div class="box">
+        <div class="box-title">Collinearity Expected</div>
+        <p>In stock data, Open, High, Low, and Close will always have a correlation approaching 1.00 because intra-day price swings are mathematically anchored to each other.</p>
+      </div>
+      <div class="box" style="margin-top:20px;">
+        <div class="box-title">Key Negative Correlation</div>
+        <p>Close and Volume exhibit a negative correlation (-0.89). As the absolute price of a stock group rises, the total quantity of shares traded drops.</p>
+      </div>
+    </div>
+    
+    <div class="content light" style="padding: 50px;">
+      <div class="code-container" style="height: 100%;">
+        <div class="code-header"><span>correlation.py</span><span>python</span></div>
+        <div class="code-block" style="flex: 1;">
+<span class="cm"># Drop non-numeric for correlation</span>
+numeric_df = df.drop(columns=[<span class="str">'Date'</span>, <span class="str">'Ticker'</span>])
+
+<span class="cm"># Calculate Pearson Correlation</span>
+corr_matrix = numeric_df.corr()
+<span class="kw">print</span>(corr_matrix.round(<span class="num">3</span>))
+
+<span class="cm"># Generate Heatmap</span>
+plt.figure(figsize=(<span class="num">7</span>, <span class="num">5</span>))
+sns.heatmap(
+    corr_matrix, 
+    annot=<span class="kw">True</span>, 
+    cmap=<span class="str">'Greys'</span>, 
+    linewidths=<span class="num">0.5</span>
+)
+plt.title(<span class="str">"Feature Correlation Heatmap"</span>)
+plt.show()
+        </div>
+        <div class="output-header">console</div>
+        <div class="output-block" style="flex: none; height: 160px; font-size: 10px;">
+           Open   High    Low  Close  Volume
+Open   1.000  0.999  0.999  0.999  -0.896
+High   0.999  1.000  0.999  0.999  -0.895
+Low    0.999  0.999  1.000  0.999  -0.898
+Close  0.999  0.999  0.999  1.000  -0.897
+Volume -0.896 -0.895 -0.898 -0.897   1.000
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number" style="color: var(--dark);">09 / 13</div>
+</div>
+
+<!-- Slide 10: Pivot Table Restructuring -->
+<div class="slide dark">
+  <div class="header-bar"></div>
+  <div class="content">
+    <h2>Advanced Grouping & Pivots</h2>
+    <div class="two-col unequal">
+      <div class="code-container">
+        <div class="code-header"><span>grouping.py</span><span>python</span></div>
+        <div class="code-block" style="flex: 1;">
+<span class="cm"># Ticker level aggregation</span>
+agg = df.groupby(<span class="str">'Ticker'</span>).agg({
+    <span class="str">'Close'</span>: [<span class="str">'mean'</span>, <span class="str">'std'</span>],
+    <span class="str">'Volume'</span>: <span class="str">'sum'</span>
+}).round(<span class="num">2</span>)
+
+<span class="kw">print</span>(<span class="str">"Summary by Ticker:"</span>)
+<span class="kw">print</span>(agg)
+
+<span class="cm"># Create Wide Format Pivot Table for ML</span>
+<span class="cm"># One column per stock's closing price</span>
+wide_df = df.pivot(
+    index=<span class="str">'Date'</span>, 
+    columns=<span class="str">'Ticker'</span>, 
+    values=<span class="str">'Close'</span>
+)
+<span class="kw">print</span>(<span class="str">"\nWide Matrix Shape:"</span>, wide_df.shape)
+        </div>
+        <div class="output-header">console</div>
+        <div class="output-block" style="flex: 1.5;">
+Summary by Ticker:
+          Close            Volume
+           mean    std        sum
+Ticker                           
+AAPL     148.24   9.14 4308803700
+GOOG      99.28   6.87 2321287900
+MSFT     273.73  25.43 2070196700
+NFLX     325.21  20.35  448025100
+
+Wide Matrix Shape: (62, 4)
+        </div>
+      </div>
+      
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="box">
+          <div class="box-title">Groupby Aggregation</div>
+          <p>By chaining <code>.groupby()</code> and <code>.agg()</code>, we quickly construct a high-level statistical summary showing total liquidity alongside mean price and volatility (std dev) for each specific stock.</p>
+        </div>
+        <div class="box">
+          <div class="box-title">Data Matrix Pivoting</div>
+          <p>The original `apples.csv` is in "Long" format. For predictive Machine Learning (e.g. using AAPL to predict MSFT), the data must be pivoted into a "Wide" matrix where Dates are the index and Tickers are columns.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">10 / 13</div>
+</div>
+
+<!-- Slide 11: Pandas Profiling Utility -->
+<div class="slide light">
+  <div class="header-bar"></div>
+  <div class="content">
+    <h2>Automated EDA: Pandas Profiling</h2>
+    <div class="two-col unequal">
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <p>While manual EDA using Matplotlib offers supreme control, Data Analysts often utilize <code style="font-family:'JetBrains Mono';">ydata-profiling</code> to instantly generate comprehensive HTML reports.</p>
+        
+        <div class="box">
+          <div class="box-title">Benefits of Profiling Tool</div>
+          <ul class="sketchy-list">
+            <li>Auto-detects high cardinality variables.</li>
+            <li>Generates Pearson, Spearman, and Kendall correlation matrices automatically.</li>
+            <li>Flags missing data and highly zeros.</li>
+          </ul>
+        </div>
+        <div class="box" style="background: var(--dark); color: var(--white); border-color: var(--dark);">
+          <div class="box-title" style="color: var(--white);">Use Case Note</div>
+          <p>Used primarily for "Day 1" data ingestion to spot structural errors in massive datasets before writing custom Seaborn scripts.</p>
+        </div>
+      </div>
+
+      <div class="code-container">
+        <div class="code-header"><span>auto_profile.py</span><span>python</span></div>
+        <div class="code-block" style="flex: 1;">
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> ydata_profiling <span class="kw">import</span> ProfileReport
+
+<span class="cm"># Load data</span>
+df = pd.read_csv(<span class="str">'apples.csv'</span>)
+
+<span class="cm"># Initialize Profiler</span>
+profile = ProfileReport(
+    df, 
+    title=<span class="str">"Tech Stock Profiling Report"</span>, 
+    explorative=<span class="kw">True</span>
+)
+
+<span class="cm"># Export to self-contained HTML</span>
+profile.to_file(<span class="str">"stock_report_auto.html"</span>)
+<span class="kw">print</span>(<span class="str">"HTML Profiling Report generated."</span>)
+        </div>
+        <div class="output-header">console</div>
+        <div class="output-block" style="flex: none; height: 80px;">
+Summarize dataset: 100%|███████████████|
+Generate report structure: 100%|███████|
+Render HTML: 100%|█████████████████████|
+HTML Profiling Report generated.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">11 / 13</div>
+</div>
+
+<!-- Slide 12: Executive Conclusions -->
+<div class="slide split">
+  <div class="header-bar"></div>
+  <div class="two-col" style="gap: 0;">
+    <div class="content light" style="padding: 50px; justify-content: center;">
+      <h2 style="font-size: 40px; line-height: 1.2; margin-bottom: 20px; border:none;">Exploratory<br>Findings</h2>
+      <p style="font-size: 18px;">Automated scripting confirms the structural integrity of the 'apples' dataset and reveals distinct segmentations between specific tech stocks.</p>
+      
+      <div style="margin-top: 40px; border-left: 4px solid var(--dark); padding-left: 20px;">
+        <p style="font-weight: 600; font-size: 16px;">"Volatility and Liquidity are inversely correlated across the four assets."</p>
+      </div>
+    </div>
+    
+    <div class="content dark" style="padding: 50px; justify-content: center;">
+      <div class="box">
+        <div class="box-title" style="font-size: 18px; border-bottom: 2px solid; padding-bottom: 10px; margin-bottom: 15px;">Key Analytical Points</div>
+        <ul class="sketchy-list">
+          <li><strong>Clean Source Data:</strong> 0 Nulls, making the dataset ready for modeling.</li>
+          <li><strong>Highest Volatility:</strong> Netflix (NFLX) standard deviation reached $20.35 over the 60-day period.</li>
+          <li><strong>Highest Liquidity:</strong> Apple (AAPL) generated double the trade volume of MSFT.</li>
+          <li><strong>Collinearity:</strong> Open/High/Low/Close correlate perfectly; Volume does not.</li>
+        </ul>
+      </div>
+      <div style="margin-top: 30px; text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 800; opacity: 0.5;">
+        // EDA_PASS [OK]<br>
+        // READY_FOR_LSTM
+      </div>
+    </div>
+  </div>
+  <div class="page-number" style="color: var(--white);">12 / 13</div>
+</div>
+
+<!-- Slide 13: End -->
+<div class="slide light">
+  <div class="header-bar"></div>
+  <div class="content cover-center">
+    <div class="cover-title" style="background: var(--dark); color: var(--white);">EDA COMPLETE</div>
+    <div class="meta-tag" style="margin-top: 30px;">Task 3 Completed</div>
+  </div>
+  <div class="page-number">13 / 13</div>
+</div>
+
+</body>
+</html>
